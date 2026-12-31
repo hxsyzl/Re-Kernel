@@ -39,6 +39,14 @@ tar -xmzf scripts.tar.gz -C scripts
 scripts/extract-ikconfig ../Image > .config
 grep -Fx 'CONFIG_ANDROID_BINDER_IPC_RUST=y' .config
 mkdir -p include/config
+# Kbuild checks rustc_cfg even for C-only external modules. Match Kconfig's
+# --cfg flags for enabled tristates and preserve quoted string values.
+awk -F= '/^CONFIG_/ {
+    value = substr($0, length($1) + 2)
+    if (value == "y" || value == "m") print "--cfg=" $1
+    if (value !~ /^"/) value = "\"" value "\""
+    print "--cfg=" $1 "=" value
+}' .config > include/generated/rustc_cfg
 sed -n '/^CONFIG_/{s/="\(.*\)"$/=\1/;p}' .config > include/config/auto.conf
 cut -d'"' -f2 include/generated/utsrelease.h > include/config/kernel.release
 
