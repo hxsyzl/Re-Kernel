@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'LKM-Source/**'
+      - '.github/scripts/build-android18-lkm.sh'
       - '.github/workflows/ddk-lkm.yml'
       - '.github/workflows/build-lkm.yml'
   workflow_dispatch:
@@ -31,6 +32,7 @@ jobs:
             ddk_release: '20260313'
           - kmi: android17-6.18
             ddk_release: '20260828'
+          - kmi: android18-7.3
     uses: ./.github/workflows/ddk-lkm.yml
     with:
       kmi: ${{ matrix.kmi }}

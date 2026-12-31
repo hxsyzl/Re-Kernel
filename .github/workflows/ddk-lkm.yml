@@ -20,6 +20,7 @@ on:
 
 jobs:
   build-rekernel-ko:
+    if: inputs.kmi != 'android18-7.3'
     name: Build rekernel.ko for ${{ inputs.kmi }}-${{ inputs.ddk_release }}
     runs-on: ubuntu-latest
     container:
@@ -64,3 +65,31 @@ jobs:
         with:
           name: rekernel-${{ inputs.kmi }}-${{ inputs.ddk_release }}.ko
           path: /github/workspace/out/rekernel-${{ inputs.kmi }}-${{ inputs.ddk_release }}.ko
+
+  # Ylarod DDK does not ship Android 18. Use the matching Android CI GKI instead.
+  build-rust-binder:
+    if: inputs.kmi == 'android18-7.3'
+    name: Build rekernel.ko for ${{ inputs.kmi }} (Rust Binder)
+    runs-on: ubuntu-24.04
+    env:
+      GKI_BUILD: '17358179'
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install kernel build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-19 lld-19 llvm-19 libdw-dev libelf-dev zlib1g-dev
+
+      - name: Build arm64 Rust Binder module
+        env:
+          REKERNEL_VERSION: ${{ inputs.version }}
+          OUTPUT_NAME: rekernel-${{ inputs.kmi }}-${{ env.GKI_BUILD }}.ko
+        run: bash .github/scripts/build-android18-lkm.sh
+
+      - name: Upload rekernel.ko artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: rekernel-${{ inputs.kmi }}-${{ env.GKI_BUILD }}.ko
+          path: LKM-Source/out/rekernel-${{ inputs.kmi }}-${{ env.GKI_BUILD }}.ko
+          if-no-files-found: error
